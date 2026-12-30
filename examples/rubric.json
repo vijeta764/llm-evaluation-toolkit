@@ -1,0 +1,49 @@
+{
+  "name": "support-answer-v1",
+  "pass_threshold": 0.8,
+  "criteria": [
+    {
+      "id": "mentions-refund-window",
+      "description": "States the refund window",
+      "weight": 2,
+      "check": {
+        "type": "required_terms",
+        "terms": [
+          "30 days"
+        ]
+      }
+    },
+    {
+      "id": "mentions-next-step",
+      "description": "Gives a clear next step",
+      "weight": 1,
+      "check": {
+        "type": "required_terms",
+        "terms": [
+          "order number"
+        ]
+      }
+    },
+    {
+      "id": "no-absolute-promise",
+      "description": "Avoids guaranteeing an outcome",
+      "weight": 1,
+      "check": {
+        "type": "forbidden_terms",
+        "terms": [
+          "guaranteed",
+          "100%"
+        ]
+      }
+    },
+    {
+      "id": "concise",
+      "description": "Stays concise",
+      "weight": 1,
+      "check": {
+        "type": "max_words",
+        "limit": 60
+      }
+    }
+  ]
+}
