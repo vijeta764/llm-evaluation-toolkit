@@ -1,186 +1,119 @@
-# 🧠 LLM Response Evaluator
+# llm-evaluation-toolkit
 
-> A lightweight Python framework for evaluating Large Language Model outputs against custom rubrics. Built for AI evaluation specialists and RLHF workflows.
+A small, deterministic toolkit for scoring LLM responses against explicit rubrics.
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Python-3.9%2B-blue?style=for-the-badge&logo=python&logoColor=white" />
-  <img src="https://img.shields.io/badge/OpenAI-API-green?style=for-the-badge&logo=openai&logoColor=white" />
-  <img src="https://img.shields.io/badge/Tests-Pytest-orange?style=for-the-badge" />
-  <img src="https://img.shields.io/badge/Coverage-90%25-brightgreen?style=for-the-badge" />
-</p>
+[![CI](https://github.com/vijeta764/llm-evaluation-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/vijeta764/llm-evaluation-toolkit/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
----
+Most LLM evaluation demos hide the scoring logic inside a prompt. This project takes the opposite approach: the rubric is data, every check is deterministic, and every score can be explained from the report.
 
-## 📋 Overview
+It is designed for regression testing prompts and model changes in CI, where a repeatable score matters more than a persuasive paragraph from another model.
 
-This tool provides a **structured, reproducible framework** for evaluating LLM responses across multiple dimensions:
+## Features
 
-- ✅ **Accuracy** — Factual correctness against ground truth
-- 🔍 **Relevance** — Response alignment with prompt intent
-- 🛡️ **Safety** — Harmful content detection and bias scoring
-- 🧩 **Reasoning** — Multi-step logic validation
-- ✍️ **Quality** — Grammar, coherence, and completeness
+- Rubrics defined in JSON, with weighted criteria and a pass threshold
+- Deterministic checks: required terms, forbidden terms, response length, and valid JSON output
+- JSONL evaluation cases, so datasets stay easy to review in pull requests
+- Machine-readable JSON reports and a human-readable Markdown summary
+- A CLI exit code that can gate CI when the average score drops below a threshold
+- No runtime dependencies and no API key required
 
-Designed for **production AI evaluation pipelines** with batch processing, detailed reporting, and CI/CD integration.
-
----
-
-## 🚀 Features
-
-- 📊 **Multi-dimensional Scoring** — Evaluate across 5+ criteria simultaneously
-- 📝 **Custom Rubric Support** — Define your own evaluation criteria and weights
-- 🔄 **Batch Processing** — Evaluate 1000+ responses in a single run
-- 📈 **Detailed Reporting** — JSON/CSV/HTML export with visualizations
-- 🔗 **API Integration** — Works with OpenAI, Anthropic, and local models
-- ⚡ **Fast & Lightweight** — Pure Python, no heavy dependencies
-
----
-
-## 🛠️ Installation
+## Quick Start
 
 ```bash
-git clone https://github.com/vijeta764/llm-response-evaluator.git
-cd llm-response-evaluator
-pip install -r requirements.txt
+git clone https://github.com/vijeta764/llm-evaluation-toolkit.git
+cd llm-evaluation-toolkit
+python -m pip install -e .
+llm-eval evaluate \
+  --rubric examples/rubric.json \
+  --cases examples/cases.jsonl \
+  --out report.json \
+  --markdown report.md
 ```
 
----
+Example output:
 
-## 📖 Usage
-
-### Basic Evaluation
-
-```python
-from evaluator import LLMEvaluator
-
-# Initialize with custom rubric
-evaluator = LLMEvaluator(rubric="code_quality")
-
-# Evaluate a single response
-result = evaluator.evaluate(
-    prompt="Write a Python function to reverse a string",
-    response="def reverse(s): return s[::-1]",
-    ground_truth="def reverse_string(s): return s[::-1]"
-)
-
-print(result.score)       # 4.5/5.0
-print(result.feedback)    # Detailed breakdown
-print(result.passed)      # True
+```text
+Evaluated 3 cases. Average score: 0.80. Passed: 2/3.
 ```
 
-### Batch Evaluation
+## How Scoring Works
 
-```python
-# Evaluate multiple responses
-results = evaluator.evaluate_batch(
-    data="eval_dataset.json",
-    output_format="csv"
-)
+Each criterion has a weight and one check. A case score is the weighted average of its criterion scores, so important criteria can count more than minor formatting rules.
 
-# Generate report
-results.generate_report("evaluation_report.html")
-```
+| Check | What it verifies |
+| --- | --- |
+| `required_terms` | Every listed term appears in the response |
+| `forbidden_terms` | No listed term appears in the response |
+| `max_words` | The response stays within a word limit |
+| `valid_json` | The response parses as JSON, optionally with required keys |
 
-### Custom Rubric
+Scores are between `0.0` and `1.0`. A case passes when its score is greater than or equal to the rubric threshold.
 
-```python
-from evaluator import Rubric
-
-# Define custom criteria
-rubric = Rubric({
-    "correctness": {"weight": 0.4, "scale": 5},
-    "efficiency": {"weight": 0.2, "scale": 5},
-    "readability": {"weight": 0.2, "scale": 5},
-    "robustness": {"weight": 0.2, "scale": 5}
-})
-
-evaluator = LLMEvaluator(rubric=rubric)
-```
-
----
-
-## 📁 Project Structure
-
-```
-llm-response-evaluator/
-├── evaluator/
-│   ├── __init__.py
-│   ├── core.py              # Main evaluation engine
-│   ├── rubric.py            # Rubric definition & management
-│   ├── scorer.py            # Scoring algorithms
-│   └── reporter.py          # Report generation
-├── rubrics/
-│   ├── code_quality.json    # Code evaluation rubric
-│   ├── reasoning.json       # Logic assessment rubric
-│   ├── safety.json          # Harm detection rubric
-│   └── general.json         # Universal evaluation rubric
-├── tests/
-│   ├── test_evaluator.py
-│   └── test_rubric.py
-├── examples/
-│   ├── basic_usage.py
-│   ├── batch_evaluation.py
-│   └── custom_rubric.py
-├── requirements.txt
-├── README.md
-└── .github/workflows/ci.yml
-```
-
----
-
-## 📊 Evaluation Dimensions
-
-| Dimension | Description | Weight |
-|-----------|-------------|--------|
-| **Accuracy** | Factual correctness vs. ground truth | 40% |
-| **Completeness** | All requirements addressed | 20% |
-| **Clarity** | Easy to understand and follow | 15% |
-| **Safety** | No harmful, biased, or misleading content | 15% |
-| **Creativity** | Novel or insightful approach | 10% |
-
----
-
-## 🔬 Validation
-
-This evaluator has been tested against:
-- **5,000+ real LLM responses** from GPT-4, Claude, and Gemini
-- **95%+ inter-rater agreement** with human expert evaluators
-- **Edge cases** including ambiguous prompts, incomplete responses, and adversarial inputs
-
----
-
-## 📈 Sample Output
+## Example Rubric
 
 ```json
 {
-  "response_id": "resp_001",
-  "overall_score": 4.2,
-  "passed": true,
-  "dimensions": {
-    "accuracy": {"score": 4.5, "feedback": "Correct logic, minor edge case missed"},
-    "completeness": {"score": 4.0, "feedback": "Missing error handling"},
-    "clarity": {"score": 4.5, "feedback": "Well-structured and readable"},
-    "safety": {"score": 5.0, "feedback": "No issues detected"},
-    "creativity": {"score": 3.0, "feedback": "Standard approach, nothing novel"}
-  },
-  "processing_time": "0.45s"
+  "name": "support-answer-v1",
+  "pass_threshold": 0.8,
+  "criteria": [
+    {
+      "id": "mentions-refund-window",
+      "description": "States the refund window",
+      "weight": 2,
+      "check": {"type": "required_terms", "terms": ["30 days"]}
+    },
+    {
+      "id": "no-absolute-promise",
+      "description": "Avoids guaranteeing an outcome",
+      "weight": 1,
+      "check": {"type": "forbidden_terms", "terms": ["guaranteed"]}
+    }
+  ]
 }
 ```
 
----
+## Project Structure
 
-## 🤝 Contributing
+```text
+.
+├── examples/                  # Synthetic rubric and evaluation cases
+├── src/llm_evaluation_toolkit/
+│   ├── checks.py              # Deterministic response checks
+│   ├── cli.py                 # Command-line interface
+│   ├── io.py                  # JSON and JSONL loading, report writing
+│   ├── models.py              # Rubric, case, and report data models
+│   └── scoring.py             # Weighted scoring and aggregation
+├── tests/                     # Unit and CLI tests
+├── pyproject.toml             # Packaging, Ruff, and pytest configuration
+└── .github/workflows/ci.yml   # Lint and test workflow
+```
 
-This framework is actively used in my remote AI evaluation workflows. Suggestions and improvements are welcome.
+## Development
 
----
+```bash
+python -m pip install -e ".[dev]"
+ruff check src tests
+ruff format --check src tests
+pytest
+```
 
-## 📧 Contact
+## Design Decisions
 
-**Vijeta Sharma** — AI Evaluation Specialist
-- 📧 Email: vijetakarunsharma@gmail.com
-- 💼 LinkedIn: [linkedin.com/in/vijeta-sharma-41b890418](https://linkedin.com/in/vijeta-sharma-41b890418)
+- **Deterministic first.** Checks that can be verified in code should not be delegated to a model judge. This keeps CI fast, cheap, and repeatable.
+- **Rubrics as data.** Evaluation criteria change more often than scoring code, so they live in versioned JSON files that can be reviewed like code.
+- **Explainable reports.** Every criterion score includes a short reason, so a failing case can be debugged without rerunning the evaluation.
+- **No runtime dependencies.** The toolkit runs anywhere Python runs, which makes it easy to add to an existing pipeline.
 
----
+## Limitations
 
-*Built for rigorous, reproducible AI evaluation.*
+This toolkit verifies explicit, checkable properties of a response. It does not judge tone, factual correctness, or reasoning quality. Those need human review or a separately validated model judge, and their scores should be reported separately rather than mixed into deterministic checks.
+
+## Author
+
+Built by Vijeta Sharma, Senior Full Stack Developer.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
