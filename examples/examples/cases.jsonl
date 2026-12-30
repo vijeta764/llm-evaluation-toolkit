@@ -1,0 +1,3 @@
+{"id": "refund-complete", "prompt": "Can I return this item?", "response": "Yes. You can return it within 30 days. Please share your order number and we will start the return."}
+{"id": "refund-missing-window", "prompt": "Can I return this item?", "response": "Yes, returns are possible. Please share your order number."}
+{"id": "refund-overpromised", "prompt": "Will I definitely get my money back?", "response": "Your refund is guaranteed within 30 days. Share your order number to begin."}
