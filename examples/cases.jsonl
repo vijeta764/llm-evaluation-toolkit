@@ -1,0 +1,3 @@
+{"id": "case-1", "prompt": "Can I return this item?", "response": "Returns are open for 30 days, and the refund is processed after the item is inspected."}
+{"id": "case-2", "prompt": "How long do I have to return it?", "response": "You can return the item within 30 days of delivery. Keep the receipt for the refund."}
+{"id": "case-3", "prompt": "Will I definitely get my money back?", "response": "Returns are accepted for 30 days. The refund depends on the condition of the returned item."}
